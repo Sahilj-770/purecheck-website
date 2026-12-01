@@ -20,71 +20,70 @@ export function SimulationBar({
   onGeneratePulse,
 }: SimulationBarProps) {
   return (
-    <div className="rounded-xl border border-[#E87200]/40 bg-[#121417] p-4 shadow-forge-glow mb-6 relative">
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
-        
-        {/* Left: Simulation Notice */}
+    <div className="border border-white/20 bg-[#0A0A0C] p-5 relative">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center w-9 h-9 rounded bg-[#181B20] border border-[#E87200]/40 text-[#E87200]">
-            <FlaskConical className="w-5 h-5 animate-pulse" />
+          <div className="flex items-center justify-center size-9 border border-white/15 bg-black text-white">
+            <FlaskConical className="size-4" strokeWidth={1.5} />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-xs font-mono font-bold text-[#FFA033] uppercase tracking-wider">
-                HARDWARE SIMULATOR ACTIVE
+              <span className="text-xs font-mono font-semibold text-white uppercase tracking-wider">
+                Hardware Simulator Active
               </span>
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#E87200] text-black uppercase font-bold">
-                DEMO LAB
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-white text-black uppercase font-bold">
+                Demo Lab
               </span>
             </div>
-            <p className="text-[11px] font-mono text-[#8E95A5] uppercase">
-              SELECT BENCHMARK WATER PROFILE TO SIMULATE ESP8266 SENSOR OSCILLATIONS:
+            <p className="text-[11px] font-mono text-[#8A8F98] uppercase mt-0.5">
+              Select water profile to simulate ESP8266 sensor readings
             </p>
           </div>
         </div>
 
-        {/* Controls */}
         <div className="flex items-center space-x-2 font-mono text-xs">
           <button
+            type="button"
             onClick={onTogglePause}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded border uppercase font-semibold transition-all ${
-              isPaused
-                ? 'bg-[#10B981]/20 border-[#10B981]/40 text-[#10B981]'
-                : 'bg-[#181B20] border-[#23272F] text-white/80 hover:border-[#E87200]'
-            }`}
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full border border-white/15 bg-black text-white hover:border-white/50 uppercase transition-colors"
           >
-            {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            <span>{isPaused ? 'RESUME' : 'PAUSE'}</span>
+            {isPaused ? (
+              <Play className="size-3.5" strokeWidth={1.5} />
+            ) : (
+              <Pause className="size-3.5" strokeWidth={1.5} />
+            )}
+            <span>{isPaused ? 'Resume' : 'Pause'}</span>
           </button>
 
           <button
+            type="button"
             onClick={onGeneratePulse}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-[#E87200] text-black font-bold uppercase transition-all hover:bg-[#FFA033]"
+            className="flex items-center space-x-1.5 px-4 py-1.5 rounded-full bg-white text-black font-semibold uppercase hover:bg-white/90 transition-colors"
             title="Trigger an immediate instant reading"
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>PING PULSE</span>
+            <Zap className="size-3.5" strokeWidth={1.5} />
+            <span>Ping Pulse</span>
           </button>
         </div>
       </div>
 
-      {/* Preset Profile Chips */}
-      <div className="flex flex-wrap gap-2 pt-3 font-mono text-xs">
+      <div className="flex flex-wrap gap-2 pt-4 font-mono text-[11px] tabular-nums">
         {(Object.keys(SIMULATION_PROFILES) as SimulationProfile[]).map((key) => {
           const item = SIMULATION_PROFILES[key];
           const isSelected = currentProfile === key;
           return (
             <button
               key={key}
+              type="button"
               onClick={() => onSelectProfile(key)}
-              className={`px-3 py-1.5 rounded text-xs uppercase transition-all border ${
+              className={`px-3.5 py-1.5 rounded-full uppercase transition-colors border ${
                 isSelected
-                  ? 'bg-[#E87200] text-black border-[#E87200] font-bold shadow-forge-glow'
-                  : 'bg-[#08090A] text-[#8E95A5] border-[#23272F] hover:border-[#E87200] hover:text-white'
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-black text-[#8A8F98] border-white/15 hover:border-white/45 hover:text-white'
               }`}
             >
               <span>{item.name}</span>
-              <span className="ml-1 opacity-75 font-mono">({item.baseTds}PPM)</span>
+              <span className="ml-1.5 opacity-70">({item.baseTds} ppm)</span>
             </button>
           );
         })}

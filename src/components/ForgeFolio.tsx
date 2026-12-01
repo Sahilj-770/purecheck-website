@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { RawNodeMCUTelemetry, DeviceState } from '@/types/telemetry';
 import { computeHydrochemicalDerivations } from '@/lib/waterQuality';
-import { Droplet, Zap, Thermometer, Sliders, Activity, ShieldCheck, AlertTriangle, Info, Sparkles, Scale, RefreshCw } from 'lucide-react';
+import { Droplet, Zap, Thermometer, Sliders, Activity, ShieldCheck } from 'lucide-react';
 
 interface ForgeFolioProps {
   telemetry: RawNodeMCUTelemetry;
@@ -17,47 +17,40 @@ export function ForgeFolio({ telemetry, deviceState, history, onManualOverride }
   const [manualTds, setManualTds] = useState(telemetry.tds || 85);
   const [manualTemp, setManualTemp] = useState(25.0);
 
-  // Active values depending on manual override vs live hardware telemetry
   const activeTds = manualMode ? manualTds : telemetry.tds;
-  const activeTemp = manualMode ? manualTemp : 25.0; // standard reference temperature
-  const activeEc = manualMode ? manualTds * 2.0 : telemetry.ec;
+  const activeTemp = manualMode ? manualTemp : 25.0;
+  const activeEc = Number((manualMode ? manualTds * 2.0 : telemetry.ec).toFixed(1));
 
-  // Temperature compensation calculation: EC_25 = EC_T / (1 + 0.02 * (T - 25))
   const tempCoeff = 1.0 + 0.02 * (activeTemp - 25.0);
   const compensatedTds = Number((activeTds / tempCoeff).toFixed(1));
-
-  // Compute hydrochemical derivations
   const derived = computeHydrochemicalDerivations(compensatedTds, activeEc, activeTemp);
 
-  // Radial gauge helper (SVG arc)
-  const renderRadialGauge = (value: number, max: number, color: string, unit: string, label: string) => {
+  const renderRadialGauge = (value: number, max: number, unit: string, label: string) => {
     const radius = 42;
     const circumference = 2 * Math.PI * radius;
     const progress = Math.min(1, Math.max(0, value / max));
-    const strokeDashoffset = circumference - progress * (circumference * 0.75); // 270 degree arc
+    const strokeDashoffset = circumference - progress * (circumference * 0.75);
 
     return (
       <div className="flex flex-col items-center justify-center relative p-3">
         <svg className="w-28 h-28 transform -rotate-135" viewBox="0 0 100 100">
-          {/* Background Track */}
           <circle
             cx="50"
             cy="50"
             r={radius}
             fill="transparent"
-            stroke="#181B20"
-            strokeWidth="8"
+            stroke="rgba(255,255,255,0.1)"
+            strokeWidth="6"
             strokeDasharray={`${circumference * 0.75} ${circumference * 0.25}`}
             strokeLinecap="round"
           />
-          {/* Active Progress */}
           <circle
             cx="50"
             cy="50"
             r={radius}
             fill="transparent"
-            stroke={color}
-            strokeWidth="8"
+            stroke="#FFFFFF"
+            strokeWidth="6"
             strokeDasharray={`${circumference * 0.75} ${circumference * 0.25}`}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
@@ -65,25 +58,23 @@ export function ForgeFolio({ telemetry, deviceState, history, onManualOverride }
           />
         </svg>
 
-        {/* Center Readout */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pt-2">
-          <span className="font-mono text-xl font-black text-white">{value}</span>
-          <span className="text-[9px] font-mono text-[#8E95A5] uppercase tracking-wider">{unit}</span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pt-2 tabular-nums">
+          <span className="font-mono text-xl font-bold text-white">{value}</span>
+          <span className="text-[9px] font-mono text-[#8A8F98] uppercase tracking-wider">{unit}</span>
         </div>
 
-        <span className="text-[10px] font-mono text-[#8E95A5] uppercase tracking-widest mt-1 font-semibold">
+        <span className="text-[10px] font-mono text-[#8A8F98] uppercase tracking-widest mt-1">
           {label}
         </span>
       </div>
     );
   };
 
-  // Sparkline generator from rolling history buffer
-  const renderSparkline = (dataPoints: number[], color: string, height = 36) => {
+  const renderSparkline = (dataPoints: number[], height = 36) => {
     if (!dataPoints || dataPoints.length < 2) {
       return (
-        <div className="h-9 w-full flex items-center justify-center text-[10px] font-mono text-[#8E95A5] border border-dashed border-[#23272F] rounded">
-          STREAMING BUFFER STANDBY
+        <div className="h-9 w-full flex items-center justify-center text-[10px] font-mono text-[#8A8F98] border border-dashed border-white/[0.12]">
+          Streaming Buffer Standby
         </div>
       );
     }
@@ -103,17 +94,7 @@ export function ForgeFolio({ telemetry, deviceState, history, onManualOverride }
 
     return (
       <svg className="w-full h-9 overflow-visible" viewBox={`0 0 ${width} ${height}`}>
-        <polyline fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points} />
-        {/* Glowing pulse dot at latest point */}
-        {dataPoints.length > 0 && (
-          <circle
-            cx={width}
-            cy={height - ((dataPoints[dataPoints.length - 1] - min) / range) * (height - 6) - 3}
-            r="3"
-            fill={color}
-            className="animate-ping opacity-75"
-          />
-        )}
+        <polyline fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
       </svg>
     );
   };
@@ -122,90 +103,82 @@ export function ForgeFolio({ telemetry, deviceState, history, onManualOverride }
   const ecHistory = history.map((h) => h.ec);
 
   return (
-    <section id="featured-profile" className="w-full bg-[#08090A] border-b border-[#23272F] py-16 sm:py-24">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
-        
-        {/* Section Heading & Mode Switcher */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between pb-8 border-b border-[#23272F] gap-6">
+    <div id="featured-profile" className="w-full space-y-12 pt-4">
+      <div className="space-y-12">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between pb-6 border-b border-white/[0.1] gap-6">
           <div>
-            <div className="flex items-center space-x-2 text-[#E87200] font-mono text-xs uppercase tracking-widest mb-2 font-bold">
-              <Sparkles className="w-4 h-4" />
-              <span>HYDROCHEMICAL BENCHMARK SUITE</span>
-            </div>
-            <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black text-white uppercase tracking-tight leading-none">
-              FEATURED PROFILE
+            <span className="font-mono text-[11px] text-[#8A8F98] uppercase tracking-wider block mb-1.5">
+              Hydrochemical Derivations
+            </span>
+            <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase text-white leading-none">
+              Water Chemistry Profile
             </h2>
           </div>
 
-          {/* Mode Switcher Buttons */}
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
             <button
-              onClick={() => {
-                setManualMode(false);
-              }}
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg border uppercase font-bold transition-all ${
+              type="button"
+              onClick={() => setManualMode(false)}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-full border uppercase tracking-wider transition-colors ${
                 !manualMode
-                  ? 'bg-[#E87200] text-black border-[#E87200] shadow-forge-glow'
-                  : 'bg-[#121417] text-[#8E95A5] border-[#23272F] hover:text-white'
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-black text-[#8A8F98] border-white/[0.14] hover:text-white'
               }`}
             >
-              <Activity className="w-4 h-4" />
-              <span>LIVE ESP8266 STREAM</span>
-              {deviceState.isOnline && (
-                <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-              )}
+              <Activity className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Live Stream</span>
+              {deviceState.isOnline && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 setManualMode(true);
                 setManualTds(telemetry.tds > 0 ? telemetry.tds : 124.5);
               }}
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg border uppercase font-bold transition-all ${
+              className={`flex items-center space-x-2 px-4 py-2 rounded-full border uppercase tracking-wider transition-colors ${
                 manualMode
-                  ? 'bg-[#E87200] text-black border-[#E87200] shadow-forge-glow'
-                  : 'bg-[#121417] text-[#8E95A5] border-[#23272F] hover:text-white'
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-black text-[#8A8F98] border-white/[0.14] hover:text-white'
               }`}
             >
-              <Sliders className="w-4 h-4" />
-              <span>MANUAL OVERRIDE CONTROLS</span>
+              <Sliders className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Manual Calibration</span>
             </button>
           </div>
         </div>
 
-        {/* ================================================================================= */}
-        {/* SECTION 1: REAL-TIME SENSOR TELEMETRY                                             */}
-        {/* ================================================================================= */}
+        {/* Real-Time Sensor Telemetry */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-[#23272F]">
+          <div className="flex items-center justify-between pb-3 border-b border-white/[0.1]">
             <div className="flex items-center space-x-3">
-              <span className="px-2 py-0.5 rounded bg-[#181B20] text-[#E87200] font-mono text-xs font-bold border border-[#23272F]">
-                SECTION 01
+              <span className="px-2.5 py-0.5 border border-white/[0.16] text-white font-mono text-[10px] uppercase">
+                01
               </span>
-              <h3 className="text-xl sm:text-2xl font-display font-black text-white uppercase tracking-wider">
-                REAL-TIME SENSOR TELEMETRY
+              <h3 className="text-xl sm:text-2xl font-display font-bold text-white uppercase">
+                Sensor Channels
               </h3>
             </div>
-            <span className="text-xs font-mono text-[#8E95A5] uppercase hidden sm:inline-block">
-              {manualMode ? 'MANUAL CALIBRATION ACTIVE' : deviceState.statusText}
+            <span className="text-xs font-mono text-[#8A8F98] uppercase hidden sm:inline-block">
+              {manualMode ? 'Manual Calibration Active' : deviceState.statusText}
             </span>
           </div>
 
-          {/* Manual Override Sliders Bar (visible when Manual Override is toggled) */}
           {manualMode && (
-            <div className="p-4 rounded-xl bg-[#121417] border border-[#E87200]/40 space-y-4 shadow-lg">
+            <div className="p-5 border border-white/25 bg-[#08080A] space-y-4">
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-[#FFA033] font-bold uppercase flex items-center space-x-2">
-                  <Sliders className="w-4 h-4" />
-                  <span>INTERACTIVE HYDRO-SIMULATION CONTROLS</span>
+                <span className="text-white font-semibold uppercase flex items-center space-x-2">
+                  <Sliders className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Interactive Hydro-Simulation Controls</span>
                 </span>
-                <span className="text-[#8E95A5] text-[11px]">ADJUST SLIDERS TO RE-CALCULATE ALL PARAMETERS</span>
+                <span className="text-[#8A8F98] text-[11px] hidden sm:inline">
+                  Adjust sliders to recalculate parameters
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1 font-mono">
-                {/* TDS Slider */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1 font-mono tabular-nums">
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs text-[#8E95A5]">
+                  <div className="flex justify-between text-xs text-[#8A8F98]">
                     <span>TDS INPUT:</span>
                     <span className="text-white font-bold">{manualTds} ppm</span>
                   </div>
@@ -220,18 +193,17 @@ export function ForgeFolio({ telemetry, deviceState, history, onManualOverride }
                       setManualTds(val);
                       if (onManualOverride) onManualOverride(val, val * 2.0);
                     }}
-                    className="w-full accent-[#E87200] bg-[#181B20] h-1.5 rounded cursor-pointer"
+                    className="w-full accent-white bg-white/10 h-1.5 cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#8E95A5]">
-                    <span>0 ppm (Ultra Clean)</span>
+                  <div className="flex justify-between text-[10px] text-[#8A8F98]">
+                    <span>0 ppm</span>
                     <span>500 ppm (BIS Limit)</span>
-                    <span>1000 ppm (Saline)</span>
+                    <span>1000 ppm</span>
                   </div>
                 </div>
 
-                {/* Temperature Slider */}
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs text-[#8E95A5]">
+                  <div className="flex justify-between text-xs text-[#8A8F98]">
                     <span>WATER TEMPERATURE:</span>
                     <span className="text-white font-bold">{manualTemp.toFixed(1)}°C (Ref: 25°C)</span>
                   </div>
@@ -242,282 +214,219 @@ export function ForgeFolio({ telemetry, deviceState, history, onManualOverride }
                     step="0.5"
                     value={manualTemp}
                     onChange={(e) => setManualTemp(Number(e.target.value))}
-                    className="w-full accent-[#38BDF8] bg-[#181B20] h-1.5 rounded cursor-pointer"
+                    className="w-full accent-white bg-white/10 h-1.5 cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#8E95A5]">
-                    <span>5°C (Chilled)</span>
-                    <span>25°C (Standard Ref)</span>
-                    <span>45°C (Warm)</span>
+                  <div className="flex justify-between text-[10px] text-[#8A8F98]">
+                    <span>5°C</span>
+                    <span>25°C Reference</span>
+                    <span>45°C</span>
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Three Primary Telemetry Cards: TDS, EC, Temperature */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            {/* Card 1: TDS */}
-            <div className="forge-panel-interactive p-6 rounded-2xl border border-[#23272F] flex flex-col justify-between space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="border border-white/[0.12] bg-[#08080A] p-6 flex flex-col justify-between space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-[#E87200]">
-                  <Droplet className="w-5 h-5" />
-                  <span className="font-mono text-xs font-bold uppercase">TOTAL DISSOLVED SOLIDS</span>
+                <div className="flex items-center space-x-2 text-white">
+                  <Droplet className="w-4 h-4" strokeWidth={1.5} />
+                  <span className="font-mono text-xs font-semibold uppercase">Total Dissolved Solids</span>
                 </div>
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#181B20] text-[#FFA033] border border-[#23272F]">
-                  10-BIT ADC A0
+                <span className="font-mono text-[10px] px-2 py-0.5 border border-white/[0.14] text-[#8A8F98]">
+                  ADC A0
                 </span>
               </div>
 
-              {renderRadialGauge(compensatedTds, 1000, '#E87200', 'ppm', 'TDS CONCENTRATION')}
+              {renderRadialGauge(compensatedTds, 1000, 'ppm', 'TDS Concentration')}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] font-mono text-[#8E95A5]">
-                  <span>LIVE BUFFER SPARKLINE</span>
+                <div className="flex items-center justify-between text-[10px] font-mono text-[#8A8F98]">
+                  <span>BUFFER SPARKLINE</span>
                   <span>{history.length} SAMPLES</span>
                 </div>
-                {renderSparkline(tdsHistory, '#E87200')}
+                {renderSparkline(tdsHistory)}
               </div>
             </div>
 
-            {/* Card 2: Electrical Conductivity */}
-            <div className="forge-panel-interactive p-6 rounded-2xl border border-[#23272F] flex flex-col justify-between space-y-4">
+            <div className="border border-white/[0.12] bg-[#08080A] p-6 flex flex-col justify-between space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-[#10B981]">
-                  <Zap className="w-5 h-5" />
-                  <span className="font-mono text-xs font-bold uppercase">ELECTRICAL CONDUCTIVITY</span>
+                <div className="flex items-center space-x-2 text-white">
+                  <Zap className="w-4 h-4" strokeWidth={1.5} />
+                  <span className="font-mono text-xs font-semibold uppercase">Conductivity</span>
                 </div>
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#181B20] text-[#10B981] border border-[#23272F]">
-                  IONIC MOBILITY
+                <span className="font-mono text-[10px] px-2 py-0.5 border border-white/[0.14] text-[#8A8F98]">
+                  µS/cm
                 </span>
               </div>
 
-              {renderRadialGauge(activeEc, 2000, '#10B981', 'µS/cm', 'ELECTRICAL CONDUCTIVITY')}
+              {renderRadialGauge(activeEc, 2000, 'µS/cm', 'Electrical Conductivity')}
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[10px] font-mono text-[#8E95A5]">
-                  <span>EC WAVEFORM STREAM</span>
-                  <span>RATE: 1HZ</span>
+                <div className="flex items-center justify-between text-[10px] font-mono text-[#8A8F98]">
+                  <span>EC WAVEFORM</span>
+                  <span>3S CADENCE</span>
                 </div>
-                {renderSparkline(ecHistory, '#10B981')}
+                {renderSparkline(ecHistory)}
               </div>
             </div>
 
-            {/* Card 3: Water Temperature */}
-            <div className="forge-panel-interactive p-6 rounded-2xl border border-[#23272F] flex flex-col justify-between space-y-4">
+            <div className="border border-white/[0.12] bg-[#08080A] p-6 flex flex-col justify-between space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-[#38BDF8]">
-                  <Thermometer className="w-5 h-5" />
-                  <span className="font-mono text-xs font-bold uppercase">TEMPERATURE &amp; COMPENSATION</span>
+                <div className="flex items-center space-x-2 text-white">
+                  <Thermometer className="w-4 h-4" strokeWidth={1.5} />
+                  <span className="font-mono text-xs font-semibold uppercase">Temp Compensation</span>
                 </div>
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#181B20] text-[#38BDF8] border border-[#23272F]">
+                <span className="font-mono text-[10px] px-2 py-0.5 border border-white/[0.14] text-[#8A8F98]">
                   25°C REF
                 </span>
               </div>
 
-              {renderRadialGauge(activeTemp, 50, '#38BDF8', '°C', 'COMPENSATED CORE TEMP')}
+              {renderRadialGauge(activeTemp, 50, '°C', 'Reference Temp')}
 
-              <div className="p-3 rounded-lg bg-[#121417] border border-[#23272F] text-[11px] font-mono text-[#8E95A5] space-y-1">
+              <div className="p-3 border border-white/[0.1] bg-black text-[11px] font-mono text-[#8A8F98] space-y-1 tabular-nums">
                 <div className="flex justify-between">
-                  <span>TEMP COEFFICIENT (β):</span>
+                  <span>TEMP COEFF (β):</span>
                   <span className="text-white font-bold">{tempCoeff.toFixed(3)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>ALGORITHM:</span>
-                  <span className="text-[#38BDF8]">TDS_25 = TDS / (1 + 0.02·ΔT)</span>
+                  <span>FORMULA:</span>
+                  <span className="text-white">TDS / (1 + 0.02·ΔT)</span>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
 
-        {/* ================================================================================= */}
-        {/* SECTION 2: TDS-DERIVED HYDROCHEMICAL CALCULATIONS                                 */}
-        {/* ================================================================================= */}
-        <div className="space-y-6 pt-6">
-          <div className="flex items-center justify-between pb-3 border-b border-[#23272F]">
+        {/* Derived Hydrochemical Calculations */}
+        <div className="space-y-6 pt-4">
+          <div className="flex items-center justify-between pb-3 border-b border-white/[0.1]">
             <div className="flex items-center space-x-3">
-              <span className="px-2 py-0.5 rounded bg-[#181B20] text-[#10B981] font-mono text-xs font-bold border border-[#23272F]">
-                SECTION 02
+              <span className="px-2.5 py-0.5 border border-white/[0.16] text-white font-mono text-[10px] uppercase">
+                02
               </span>
-              <h3 className="text-xl sm:text-2xl font-display font-black text-white uppercase tracking-wider">
-                TDS-DERIVED CALCULATIONS &amp; WATER CHEMISTRY
+              <h3 className="text-xl sm:text-2xl font-display font-bold text-white uppercase">
+                Derived Water Chemistry
               </h3>
             </div>
-            <span className="text-xs font-mono text-[#8E95A5] uppercase hidden sm:inline-block">
-              WHO &amp; BIS IS 10500 COMPLIANT FORMULAS
+            <span className="text-xs font-mono text-[#8A8F98] uppercase hidden sm:inline-block">
+              WHO &amp; BIS IS 10500 Formulas
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            
-            {/* 1. EC Conversion Factor (k) */}
-            <div className="forge-panel-interactive p-5 rounded-xl border border-[#23272F] space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 tabular-nums">
+            <div className="border border-white/[0.12] bg-[#08080A] p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-white uppercase">1. EC CONVERSION FACTOR (k)</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181B20] text-[#E87200] border border-[#23272F]">
-                  ION MATRIX
-                </span>
+                <span className="text-xs font-mono font-bold text-white uppercase">1. EC Factor (k)</span>
+                <span className="text-[10px] font-mono text-[#8A8F98]">ION MATRIX</span>
               </div>
-              <div className="text-2xl font-mono font-black text-white flex items-baseline space-x-2">
-                <span>{derived.ecConversionFactor}</span>
-                <span className="text-xs font-mono text-[#8E95A5]">ppm / (µS/cm)</span>
+              <div className="text-2xl font-mono font-bold text-white">
+                {derived.ecConversionFactor}{' '}
+                <span className="text-xs text-[#8A8F98] font-normal">ppm / (µS/cm)</span>
               </div>
-              <div className="p-2.5 rounded bg-[#121417] border border-[#23272F] text-[11px] font-mono">
-                <span className="text-[#8E95A5] block text-[10px] uppercase">FORMULA:</span>
-                <code className="text-[#FFA033]">k = TDS / EC (Standard: 0.50–0.70)</code>
-              </div>
-              <p className="text-[10px] font-mono text-[#8E95A5] leading-relaxed">
-                Represents the specific ionisation coefficient of dissolved mineral species in solution.
-              </p>
+              <code className="block p-2.5 border border-white/[0.08] bg-black text-[11px] font-mono text-[#8A8F98]">
+                k = TDS / EC (0.50–0.70)
+              </code>
             </div>
 
-            {/* 2. Salinity (PSU / ppt) */}
-            <div className="forge-panel-interactive p-5 rounded-xl border border-[#23272F] space-y-3">
+            <div className="border border-white/[0.12] bg-[#08080A] p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-white uppercase">2. SALINITY LEVEL</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181B20] text-cyan-400 border border-[#23272F]">
-                  PSU INDEX
-                </span>
+                <span className="text-xs font-mono font-bold text-white uppercase">2. Salinity</span>
+                <span className="text-[10px] font-mono text-[#8A8F98]">PSU INDEX</span>
               </div>
-              <div className="text-2xl font-mono font-black text-white flex items-baseline space-x-2">
-                <span>{derived.salinityPsu}</span>
-                <span className="text-xs font-mono text-[#8E95A5]">ppt / PSU</span>
+              <div className="text-2xl font-mono font-bold text-white">
+                {derived.salinityPsu}{' '}
+                <span className="text-xs text-[#8A8F98] font-normal">ppt / PSU</span>
               </div>
-              <div className="p-2.5 rounded bg-[#121417] border border-[#23272F] text-[11px] font-mono">
-                <span className="text-[#8E95A5] block text-[10px] uppercase">FORMULA:</span>
-                <code className="text-cyan-400">Salinity (ppt) = TDS × 0.001</code>
-              </div>
-              <p className="text-[10px] font-mono text-[#8E95A5] leading-relaxed">
-                Freshwater potable range is strictly &lt; 0.5 ppt. Measured according to Practical Salinity Units.
-              </p>
+              <code className="block p-2.5 border border-white/[0.08] bg-black text-[11px] font-mono text-[#8A8F98]">
+                Salinity (ppt) = TDS × 0.001
+              </code>
             </div>
 
-            {/* 3. Water Hardness (CaCO3 & GPG) */}
-            <div className="forge-panel-interactive p-5 rounded-xl border border-[#23272F] space-y-3">
+            <div className="border border-white/[0.12] bg-[#08080A] p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-white uppercase">3. WATER HARDNESS</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181B20] text-blue-400 border border-[#23272F]">
-                  {derived.hardnessClassification}
+                <span className="text-xs font-mono font-bold text-white uppercase">3. Water Hardness</span>
+                <span className="text-[10px] font-mono text-[#8A8F98]">{derived.hardnessClassification}</span>
+              </div>
+              <div className="flex items-baseline space-x-3">
+                <span className="text-2xl font-mono font-bold text-white">
+                  {derived.hardnessMgL} <span className="text-xs text-[#8A8F98] font-normal">mg/L</span>
                 </span>
+                <span className="text-sm font-mono text-[#8A8F98]">{derived.hardnessGpg} GPG</span>
               </div>
-              <div className="flex items-baseline space-x-4">
-                <div className="text-2xl font-mono font-black text-white">
-                  {derived.hardnessMgL} <span className="text-xs text-[#8E95A5]">mg/L CaCO₃</span>
-                </div>
-                <div className="text-lg font-mono font-bold text-blue-400">
-                  {derived.hardnessGpg} <span className="text-xs text-[#8E95A5]">GPG</span>
-                </div>
-              </div>
-              <div className="p-2.5 rounded bg-[#121417] border border-[#23272F] text-[11px] font-mono">
-                <span className="text-[#8E95A5] block text-[10px] uppercase">FORMULA:</span>
-                <code className="text-blue-400">CaCO₃ = TDS × 0.65 | GPG = mg/L / 17.1</code>
-              </div>
-              <p className="text-[10px] font-mono text-[#8E95A5] leading-relaxed">
-                Quantifies dissolved polyvalent metallic cations (calcium and magnesium salts).
-              </p>
+              <code className="block p-2.5 border border-white/[0.08] bg-black text-[11px] font-mono text-[#8A8F98]">
+                CaCO₃ = TDS × 0.65
+              </code>
             </div>
 
-            {/* 4. Electrical Resistivity (kΩ·cm) */}
-            <div className="forge-panel-interactive p-5 rounded-xl border border-[#23272F] space-y-3">
+            <div className="border border-white/[0.12] bg-[#08080A] p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-white uppercase">4. ELECTRICAL RESISTIVITY</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181B20] text-[#10B981] border border-[#23272F]">
-                  IMPEDANCE
-                </span>
+                <span className="text-xs font-mono font-bold text-white uppercase">4. Resistivity</span>
+                <span className="text-[10px] font-mono text-[#8A8F98]">IMPEDANCE</span>
               </div>
-              <div className="text-2xl font-mono font-black text-white flex items-baseline space-x-2">
-                <span>{derived.resistivityKOhmCm}</span>
-                <span className="text-xs font-mono text-[#8E95A5]">kΩ·cm</span>
+              <div className="text-2xl font-mono font-bold text-white">
+                {derived.resistivityKOhmCm}{' '}
+                <span className="text-xs text-[#8A8F98] font-normal">kΩ·cm</span>
               </div>
-              <div className="p-2.5 rounded bg-[#121417] border border-[#23272F] text-[11px] font-mono">
-                <span className="text-[#8E95A5] block text-[10px] uppercase">FORMULA:</span>
-                <code className="text-[#10B981]">ρ = 1,000 / EC (Inverse of Conductance)</code>
-              </div>
-              <p className="text-[10px] font-mono text-[#8E95A5] leading-relaxed">
-                Ultra-pure demineralized water approaches 18.2 MΩ·cm. Lower values indicate higher mineral ionic density.
-              </p>
+              <code className="block p-2.5 border border-white/[0.08] bg-black text-[11px] font-mono text-[#8A8F98]">
+                ρ = 1,000 / EC
+              </code>
             </div>
 
-            {/* 5. Ionic Strength (mol/L) */}
-            <div className="forge-panel-interactive p-5 rounded-xl border border-[#23272F] space-y-3">
+            <div className="border border-white/[0.12] bg-[#08080A] p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-white uppercase">5. IONIC STRENGTH (I)</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181B20] text-purple-400 border border-[#23272F]">
-                  RUSSELL APPROX
-                </span>
+                <span className="text-xs font-mono font-bold text-white uppercase">5. Ionic Strength</span>
+                <span className="text-[10px] font-mono text-[#8A8F98]">RUSSELL APPROX</span>
               </div>
-              <div className="text-2xl font-mono font-black text-white flex items-baseline space-x-2">
-                <span>{derived.ionicStrengthMolL}</span>
-                <span className="text-xs font-mono text-[#8E95A5]">mol/L</span>
+              <div className="text-2xl font-mono font-bold text-white">
+                {derived.ionicStrengthMolL}{' '}
+                <span className="text-xs text-[#8A8F98] font-normal">mol/L</span>
               </div>
-              <div className="p-2.5 rounded bg-[#121417] border border-[#23272F] text-[11px] font-mono">
-                <span className="text-[#8E95A5] block text-[10px] uppercase">FORMULA:</span>
-                <code className="text-purple-400">I ≈ 2.5 × 10⁻⁵ × TDS (mol/L)</code>
-              </div>
-              <p className="text-[10px] font-mono text-[#8E95A5] leading-relaxed">
-                Hydrochemical measure of the total electrical field generated by ions in aqueous solution.
-              </p>
+              <code className="block p-2.5 border border-white/[0.08] bg-black text-[11px] font-mono text-[#8A8F98]">
+                I ≈ 2.5 × 10⁻⁵ × TDS
+              </code>
             </div>
 
-            {/* 6. Osmotic Pressure (bar) */}
-            <div className="forge-panel-interactive p-5 rounded-xl border border-[#23272F] space-y-3">
+            <div className="border border-white/[0.12] bg-[#08080A] p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold text-white uppercase">6. OSMOTIC PRESSURE (Π)</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#181B20] text-amber-400 border border-[#23272F]">
-                  MEMBRANE PSI
-                </span>
+                <span className="text-xs font-mono font-bold text-white uppercase">6. Osmotic Pressure</span>
+                <span className="text-[10px] font-mono text-[#8A8F98]">VAN &apos;T HOFF</span>
               </div>
-              <div className="text-2xl font-mono font-black text-white flex items-baseline space-x-2">
-                <span>{derived.osmoticPressureBar}</span>
-                <span className="text-xs font-mono text-[#8E95A5]">bar</span>
+              <div className="text-2xl font-mono font-bold text-white">
+                {derived.osmoticPressureBar}{' '}
+                <span className="text-xs text-[#8A8F98] font-normal">bar</span>
               </div>
-              <div className="p-2.5 rounded bg-[#121417] border border-[#23272F] text-[11px] font-mono">
-                <span className="text-[#8E95A5] block text-[10px] uppercase">FORMULA:</span>
-                <code className="text-amber-400">Π = (TDS / M) · R · T · i (van &apos;t Hoff)</code>
-              </div>
-              <p className="text-[10px] font-mono text-[#8E95A5] leading-relaxed">
-                Theoretical thermodynamic back-pressure required for reverse osmosis filtration across semi-permeable membranes.
-              </p>
+              <code className="block p-2.5 border border-white/[0.08] bg-black text-[11px] font-mono text-[#8A8F98]">
+                Π = (TDS / M) · R · T · i
+              </code>
             </div>
-
           </div>
 
-          {/* 7. Overall Purity & Potability Standard (WHO / BIS IS 10500 Banner) */}
-          <div className="p-6 rounded-2xl bg-[#121417] border border-[#23272F] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-2">
+          <div className="p-6 border border-white/[0.14] bg-[#08080A] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1.5">
               <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-5 h-5 text-[#10B981]" />
+                <ShieldCheck className="w-4 h-4 text-white" strokeWidth={1.5} />
                 <span className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                  7. POTABILITY &amp; PURITY ACCORD: WHO / BIS IS 10500:2012
+                  7. TDS Accord: WHO / BIS IS 10500:2012
                 </span>
               </div>
-              <p className="text-xs font-mono text-[#8E95A5] leading-relaxed max-w-2xl">
-                {derived.whoBisStatus.description} Indian Standard Drinking Water Specification requires acceptable limit of &le; 500 ppm, with permissible limit extended to 2,000 ppm in absence of an alternative source.
+              <p className="text-xs font-mono text-[#8A8F98] leading-relaxed max-w-2xl">
+                {derived.whoBisStatus.description} Acceptable TDS limit &le; 500 ppm; TDS alone does
+                not verify microbiological safety.
               </p>
             </div>
 
             <div className="flex flex-col items-start md:items-end font-mono">
-              <span
-                className="text-sm font-bold px-3 py-1.5 rounded-lg border uppercase tracking-wider"
-                style={{
-                  backgroundColor: `${derived.whoBisStatus.color}15`,
-                  borderColor: derived.whoBisStatus.color,
-                  color: derived.whoBisStatus.color,
-                }}
-              >
+              <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/30 bg-white text-black uppercase tracking-wider">
                 {derived.whoBisStatus.tier}
               </span>
-              <span className="text-[10px] text-[#8E95A5] mt-1.5">
-                STATUS: {derived.whoBisStatus.compliant ? 'COMPLIANT POTABLE' : 'NON-POTABLE'}
+              <span className="text-[10px] text-[#8A8F98] mt-2">
+                {derived.whoBisStatus.compliant ? 'WITHIN TDS GUIDELINE (NON-MICROBIAL)' : 'EXCEEDS TDS LIMIT'}
               </span>
             </div>
           </div>
-
         </div>
-
       </div>
-    </section>
+    </div>
   );
 }

@@ -36,6 +36,15 @@ export function FirebaseConfigModal({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSave = (e: React.FormEvent) => {
@@ -51,7 +60,7 @@ export function FirebaseConfigModal({
     onConfigUpdated();
     setTimeout(() => {
       onClose();
-    }, 1000);
+    }, 900);
   };
 
   const handleClear = () => {
@@ -63,57 +72,55 @@ export function FirebaseConfigModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-2xl border border-[#23272F] bg-[#0E1013] p-6 sm:p-8 shadow-2xl">
-        
-        {/* Corner crosses */}
-        <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#E87200]" />
-        <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#E87200]" />
-
-        {/* Close Button */}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Firebase RTDB Configuration"
+    >
+      <div className="relative w-full max-w-lg border border-white/20 bg-[#0A0A0C] p-6 sm:p-8">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded text-[#8E95A5] hover:text-white hover:bg-[#181B20] transition-all"
+          className="absolute top-5 right-5 size-8 rounded-full border border-white/15 flex items-center justify-center text-[#8A8F98] hover:text-white hover:border-white/50 transition-colors"
+          aria-label="Close modal"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
-        {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-6">
-          <div className="flex items-center justify-center w-10 h-10 rounded bg-[#181B20] border border-[#23272F] text-[#E87200]">
-            <Database className="w-5 h-5" />
+          <div className="flex items-center justify-center size-10 border border-white/15 bg-black text-white">
+            <Database className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="font-display text-xl sm:text-2xl font-bold uppercase text-white tracking-tight">
-              FIREBASE RTDB CONFIG
+            <h2 className="font-display text-2xl font-bold uppercase text-white">
+              Firebase RTDB Config
             </h2>
-            <p className="text-[11px] font-mono text-[#8E95A5] uppercase">
-              SPECIFY REALTIME DATABASE PATH: /devices/nodemcu_01
+            <p className="text-[11px] font-mono text-[#8A8F98] uppercase">
+              Path: /devices/nodemcu_01
             </p>
           </div>
         </div>
 
-        {/* Active Status indicator */}
-        <div className="mb-6 p-3 rounded bg-[#121417] border border-[#23272F] flex items-center justify-between text-xs font-mono">
-          <span className="text-[#8E95A5] uppercase">STATE:</span>
+        <div className="mb-6 p-3 border border-white/[0.12] bg-black flex items-center justify-between text-xs font-mono">
+          <span className="text-[#8A8F98] uppercase">State:</span>
           {isFirebaseConfigured() ? (
-            <span className="text-[#10B981] font-semibold flex items-center space-x-1.5 uppercase">
-              <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-              <span>CONFIGURED &amp; ACTIVE</span>
+            <span className="text-white font-semibold flex items-center space-x-2 uppercase">
+              <span className="size-1.5 rounded-full bg-white" />
+              <span>Configured &amp; Active</span>
             </span>
           ) : (
-            <span className="text-[#FFA033] font-semibold flex items-center space-x-1.5 uppercase">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>SIMULATION ACTIVE</span>
+            <span className="text-[#8A8F98] font-semibold flex items-center space-x-1.5 uppercase">
+              <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Simulation Active</span>
             </span>
           )}
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSave} className="space-y-4 font-mono text-xs">
           <div>
-            <label className="block font-bold text-[#8E95A5] uppercase tracking-wider mb-1.5">
-              DATABASE URL <span className="text-[#E87200]">*</span>
+            <label className="block font-bold text-[#8A8F98] uppercase tracking-wider mb-1.5">
+              Database URL *
             </label>
             <input
               type="url"
@@ -121,33 +128,33 @@ export function FirebaseConfigModal({
               placeholder="https://your-project-default-rtdb.firebaseio.com"
               value={databaseURL}
               onChange={(e) => setDatabaseURL(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded bg-[#08090A] border border-[#23272F] text-white focus:outline-none focus:border-[#E87200] transition-colors placeholder:text-[#4A505C]"
+              className="w-full px-3.5 py-2.5 bg-black border border-white/[0.16] text-white focus:outline-none focus:border-white transition-colors placeholder:text-white/25"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-[#8E95A5] uppercase tracking-wider mb-1.5">
-              PROJECT ID
+            <label className="block font-bold text-[#8A8F98] uppercase tracking-wider mb-1.5">
+              Project ID
             </label>
             <input
               type="text"
               placeholder="purecheck-water-monitor"
               value={projectId}
               onChange={(e) => setProjectId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded bg-[#08090A] border border-[#23272F] text-white focus:outline-none focus:border-[#E87200] transition-colors placeholder:text-[#4A505C]"
+              className="w-full px-3.5 py-2.5 bg-black border border-white/[0.16] text-white focus:outline-none focus:border-white transition-colors placeholder:text-white/25"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-[#8E95A5] uppercase tracking-wider mb-1.5">
-              API KEY (OPTIONAL)
+            <label className="block font-bold text-[#8A8F98] uppercase tracking-wider mb-1.5">
+              API Key (Optional)
             </label>
             <input
               type="text"
               placeholder="AIzaSy..."
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded bg-[#08090A] border border-[#23272F] text-white focus:outline-none focus:border-[#E87200] transition-colors placeholder:text-[#4A505C]"
+              className="w-full px-3.5 py-2.5 bg-black border border-white/[0.16] text-white focus:outline-none focus:border-white transition-colors placeholder:text-white/25"
             />
           </div>
 
@@ -155,31 +162,30 @@ export function FirebaseConfigModal({
             <button
               type="button"
               onClick={handleClear}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded bg-[#181B20] border border-[#23272F] text-[#EF4444] font-medium hover:bg-[#EF4444]/10 transition-all uppercase"
+              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-full border border-white/15 text-[#8A8F98] hover:text-white hover:border-white/40 transition-colors uppercase"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>RESET</span>
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>Reset</span>
             </button>
 
             <div className="flex items-center space-x-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded border border-[#23272F] text-[#8E95A5] hover:text-white transition-all uppercase"
+                className="px-4 py-2 rounded-full border border-white/15 text-[#8A8F98] hover:text-white transition-colors uppercase"
               >
-                CANCEL
+                Cancel
               </button>
               <button
                 type="submit"
-                className="flex items-center space-x-1.5 px-5 py-2 rounded bg-[#E87200] text-black font-bold shadow-forge-glow hover:bg-[#FFA033] transition-all uppercase"
+                className="flex items-center space-x-1.5 px-5 py-2 rounded-full bg-white text-black font-semibold hover:bg-white/90 transition-colors uppercase"
               >
-                {isSaved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-                <span>{isSaved ? 'SAVED' : 'SAVE & CONNECT'}</span>
+                {isSaved ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{isSaved ? 'Saved' : 'Save & Connect'}</span>
               </button>
             </div>
           </div>
         </form>
-
       </div>
     </div>
   );

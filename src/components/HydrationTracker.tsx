@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Plus, CheckCircle2 } from 'lucide-react';
 
 interface HydrationTrackerProps {
   currentPurity: number;
 }
 
-export function HydrationTracker({ currentPurity }: HydrationTrackerProps) {
+export function HydrationTracker({}: HydrationTrackerProps) {
   const [consumedMl, setConsumedMl] = useState<number>(1450);
   const targetMl = 2500;
   const bottleCapacity = 750;
@@ -24,95 +24,83 @@ export function HydrationTracker({ currentPurity }: HydrationTrackerProps) {
   const filterRemainingPercent = 86;
 
   return (
-    <div className="forge-panel rounded-2xl p-6 sm:p-7 relative flex flex-col justify-between h-full">
-      
-      {/* Corner Crosshairs */}
-      <div className="absolute top-0 left-0 w-2.5 h-2.5 border-t-2 border-l-2 border-[#E87200]" />
-      <div className="absolute top-0 right-0 w-2.5 h-2.5 border-t-2 border-r-2 border-[#E87200]" />
-
+    <div className="border border-white/[0.12] bg-[#08080A] p-6 sm:p-7 flex flex-col justify-between h-full">
       <div>
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#23272F]">
+        <div className="flex items-center justify-between pb-4 border-b border-white/[0.1]">
           <div>
             <span className="text-white text-sm font-mono uppercase font-semibold block">
-              DAILY HYDRATION
+              Daily Hydration
             </span>
-            <p className="text-[11px] font-mono text-[#8E95A5] uppercase mt-0.5">
-              VESSEL CAPACITY: 750ML
+            <p className="text-[11px] font-mono text-[#8A8F98] uppercase mt-0.5">
+              Vessel Capacity: 750 ml
             </p>
           </div>
 
-          <span className="text-xs font-mono font-bold px-2 py-1 rounded bg-[#181B20] text-[#E87200] border border-[#23272F]">
+          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-white text-black tabular-nums">
             {percentComplete}%
           </span>
         </div>
 
-        {/* Progress Display */}
         <div className="py-6">
-          <div className="flex items-baseline justify-between mb-2">
+          <div className="flex items-baseline justify-between mb-3 tabular-nums">
             <div className="flex items-baseline space-x-1.5 font-mono">
-              <span className="font-display text-4xl sm:text-5xl font-black text-white leading-none">
+              <span className="font-display text-4xl sm:text-5xl font-bold text-white leading-none">
                 {consumedMl}
               </span>
-              <span className="text-xs text-[#8E95A5] font-semibold uppercase">/ {targetMl} ML</span>
+              <span className="text-xs text-[#8A8F98] uppercase">/ {targetMl} ml</span>
             </div>
-            <span className="text-[11px] font-mono text-[#10B981] flex items-center space-x-1 uppercase font-semibold">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>OPTIMAL</span>
+            <span className="text-[11px] font-mono text-white flex items-center space-x-1 uppercase">
+              <CheckCircle2 className="size-3.5" strokeWidth={1.5} />
+              <span>Optimal</span>
             </span>
           </div>
 
-          {/* Level Bar */}
-          <div className="h-3 w-full bg-[#08090A] border border-[#23272F] rounded p-0.5">
+          <div className="h-2 w-full bg-white/[0.08] rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#E87200] to-[#FFA033] rounded-sm transition-all duration-500 shadow-forge-glow"
+              className="h-full bg-white rounded-full transition-all duration-500"
               style={{ width: `${percentComplete}%` }}
             />
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
+        <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
           <button
+            type="button"
             onClick={() => addIntake(250)}
-            className="flex items-center justify-center space-x-1 py-2 px-3 rounded bg-[#181B20] border border-[#23272F] hover:border-[#E87200] text-white/90 hover:text-white transition-all active:scale-95 uppercase font-medium"
+            className="flex items-center justify-center space-x-1 py-2 px-3 rounded-full border border-white/[0.16] bg-black text-white hover:border-white/50 transition-colors uppercase"
           >
-            <Plus className="w-3.5 h-3.5 text-[#E87200]" />
-            <span>+250ML</span>
+            <Plus className="size-3" strokeWidth={1.5} />
+            <span>+250ml</span>
           </button>
           <button
+            type="button"
             onClick={() => addIntake(bottleCapacity)}
-            className="flex items-center justify-center space-x-1 py-2 px-3 rounded bg-[#E87200] text-black font-bold hover:bg-[#FFA033] transition-all active:scale-95 uppercase shadow-forge-glow"
+            className="flex items-center justify-center py-2 px-3 rounded-full bg-white text-black font-semibold hover:bg-white/90 transition-colors uppercase"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>+1 VESSEL</span>
+            +1 Vessel
           </button>
           <button
+            type="button"
             onClick={resetIntake}
-            className="py-2 px-3 rounded bg-[#121417] border border-[#23272F] text-[#8E95A5] hover:text-white transition-all uppercase"
+            className="py-2 px-3 rounded-full border border-white/[0.12] bg-black text-[#8A8F98] hover:text-white transition-colors uppercase"
           >
-            RESET
+            Reset
           </button>
         </div>
       </div>
 
-      {/* Filter Cartridge Life */}
-      <div className="mt-6 pt-4 border-t border-[#23272F]">
+      <div className="mt-6 pt-4 border-t border-white/[0.1] tabular-nums">
         <div className="flex items-center justify-between text-[11px] font-mono mb-2 uppercase">
-          <span className="text-[#8E95A5]">CARTRIDGE LIFESPAN</span>
-          <span className="text-[#10B981] font-bold">{filterRemainingPercent}% REMAINING</span>
+          <span className="text-[#8A8F98]">Cartridge Lifespan</span>
+          <span className="text-white font-semibold">{filterRemainingPercent}% Remaining</span>
         </div>
-        <div className="h-2 w-full bg-[#08090A] border border-[#23272F] rounded-sm overflow-hidden">
-          <div
-            className="h-full bg-[#10B981] rounded-sm"
-            style={{ width: `${filterRemainingPercent}%` }}
-          />
+        <div className="h-1.5 w-full bg-white/[0.08] rounded-full overflow-hidden">
+          <div className="h-full bg-white rounded-full" style={{ width: `${filterRemainingPercent}%` }} />
         </div>
-        <p className="text-[10px] font-mono text-[#8E95A5] mt-2 uppercase">
+        <p className="text-[10px] font-mono text-[#8A8F98] mt-2 uppercase">
           Approx. 129 liters of filtration capacity remaining.
         </p>
       </div>
-
     </div>
   );
 }

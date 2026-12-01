@@ -3,37 +3,53 @@
 @tailwind utilities;
 
 :root {
-  --background: #08090A;
-  --foreground: #F4F5F7;
+  --background: #000000;
+  --foreground: #F4F4F5;
+  --surface-light: #ECEEEF;
+  --ink-light: #0A0A0B;
+  --muted-dark: #8A8F98;
+  --muted-light: #52525B;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-/* Forge Studios Architectural Cards */
+/* Monochrome Opaque Instrument Panels */
 .forge-panel {
-  background: rgba(18, 20, 23, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid #23272F;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+  background: #0A0A0C;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
 }
 
 .forge-panel-interactive {
-  background: rgba(18, 20, 23, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid #23272F;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #0A0A0C;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  transition: border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .forge-panel-interactive:hover {
-  border-color: #E87200;
-  box-shadow: 0 10px 30px -10px rgba(232, 114, 0, 0.25);
-  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.45);
+  background: #101013;
+}
+
+/* Subtle film grain matching Lightweight matte finish */
+.grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
 
 /* Structural Architectural Crosses / Corner Plus Markers */

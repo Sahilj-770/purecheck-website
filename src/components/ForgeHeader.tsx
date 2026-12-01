@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Droplet, Settings, Menu, X, Terminal, Radio, Volume2, VolumeX } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Settings, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { DeviceState } from '@/types/telemetry';
 
 interface ForgeHeaderProps {
@@ -16,6 +16,13 @@ interface ForgeHeaderProps {
   firebaseActive: boolean;
 }
 
+const NAV_ITEMS = [
+  { label: 'Overview', href: '#hero' },
+  { label: 'System', href: '#architecture' },
+  { label: 'Telemetry', href: '#monitoring' },
+  { label: 'Engineering', href: '#engineering' },
+];
+
 export function ForgeHeader({
   deviceState,
   deviceName,
@@ -29,135 +36,191 @@ export function ForgeHeader({
 }: ForgeHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
     <>
-      <header className="sticky top-0 z-50 w-full bg-[#08090A]/95 border-b border-[#23272F] backdrop-blur-2xl">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-20 flex items-center justify-between">
-          
-          {/* Left: Name of Web */}
-          <a href="#" className="flex items-center space-x-3 group">
-            <div className="relative flex items-center justify-center w-10 h-10 bg-[#121417] border border-[#23272F] rounded group-hover:border-[#E87200] transition-colors">
-              <Droplet className="w-5 h-5 text-[#E87200] fill-[#E87200]/20" />
-            </div>
-            <span className="font-display text-2xl sm:text-3xl font-black tracking-tight text-white uppercase group-hover:text-[#FFA033] transition-colors">
-              PURECHECK
-            </span>
+      <header className="fixed top-0 inset-x-0 z-40 bg-[#000000]/95 backdrop-blur-md border-b border-white/[0.1]">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Wordmark */}
+          <a href="#hero" className="font-display text-xl sm:text-2xl font-bold tracking-[0.06em] text-[#F4F4F5] uppercase shrink-0">
+            PureCheck
           </a>
 
-          {/* Right: Settings & Menu */}
-          <div className="flex items-center space-x-3">
-            
-            {/* Settings Button */}
+          {/* Navigation */}
+          <nav aria-label="Primary Navigation" className="hidden md:flex items-center space-x-8">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8A8F98] hover:text-white transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Circular Outline Controls (Lightweight Style) */}
+          <div className="flex items-center space-x-2">
+            <div
+              className="hidden sm:flex items-center space-x-2 px-3 py-1 rounded-full border border-white/[0.15] font-mono text-[10px] uppercase tracking-wider text-[#8A8F98] tabular-nums"
+              title={`${deviceName} — ${deviceState.statusText}`}
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  deviceState.isOnline ? 'bg-white' : 'bg-white/30'
+                }`}
+              />
+              <span className="text-white/90">{isSimulating ? 'Demo' : firebaseActive ? 'Live' : 'Sync'}</span>
+            </div>
+
             <button
+              type="button"
+              onClick={onToggleSimulating}
+              className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-wider transition-colors border ${
+                isSimulating
+                  ? 'bg-white text-black border-white font-semibold'
+                  : 'bg-transparent text-white/80 border-white/[0.18] hover:border-white/60 hover:text-white'
+              }`}
+              title="Toggle Demo Simulation"
+            >
+              {isSimulating ? 'Sim On' : 'Demo'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleAudio}
+              className={`size-8 rounded-full border flex items-center justify-center transition-colors ${
+                audioEnabled
+                  ? 'border-white bg-white text-black'
+                  : 'border-white/[0.18] text-white/75 hover:border-white/60 hover:text-white'
+              }`}
+              title={audioEnabled ? 'Mute alerts' : 'Enable audio alerts'}
+              aria-label="Toggle audio alerts"
+            >
+              {audioEnabled ? (
+                <Volume2 className="size-3.5" strokeWidth={1.5} />
+              ) : (
+                <VolumeX className="size-3.5" strokeWidth={1.5} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenFirmware}
+              className="hidden sm:flex size-8 rounded-full border border-white/[0.18] items-center justify-center text-white/75 hover:border-white/60 hover:text-white transition-colors"
+              title="ESP8266 Firmware"
+              aria-label="Open ESP8266 firmware"
+            >
+              <Terminal className="size-3.5" strokeWidth={1.5} />
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenSettings}
-              className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#121417] border border-[#23272F] text-[#8E95A5] hover:text-white hover:border-[#E87200] transition-all text-xs font-mono uppercase"
-              title="Settings"
+              className="size-8 rounded-full border border-white/[0.18] flex items-center justify-center text-white/75 hover:border-white/60 hover:text-white transition-colors"
+              title="Firebase Settings"
+              aria-label="Open Firebase settings"
             >
-              <Settings className="w-4 h-4 text-[#E87200]" />
-              <span className="hidden sm:inline font-bold">Settings</span>
+              <Settings className="size-3.5" strokeWidth={1.5} />
             </button>
 
-            {/* Menu Button */}
+            {/* Two-Stroke Equal-Sign Menu Button */}
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="flex items-center space-x-2 px-3.5 py-2 rounded-lg bg-[#121417] border border-[#23272F] text-white hover:border-[#E87200] transition-all text-xs font-mono uppercase font-bold"
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              className="md:hidden size-8 rounded-full border border-white/[0.18] flex items-center justify-center text-white hover:border-white/60 transition-colors relative"
               aria-label="Toggle navigation menu"
+              aria-expanded={isMenuOpen}
             >
-              {isMenuOpen ? <X className="w-4 h-4 text-[#E87200]" /> : <Menu className="w-4 h-4 text-white" />}
-              <span className="hidden sm:inline">Menu</span>
+              <span
+                className={`absolute w-3.5 h-[1px] bg-current transition-transform duration-300 ${
+                  isMenuOpen ? 'rotate-45 translate-y-0' : '-translate-y-1'
+                }`}
+              />
+              <span
+                className={`absolute w-3.5 h-[1px] bg-current transition-transform duration-300 ${
+                  isMenuOpen ? '-rotate-45 translate-y-0' : 'translate-y-1'
+                }`}
+              />
             </button>
-
           </div>
         </div>
       </header>
 
-      {/* Fullscreen Overlay Menu */}
+      {/* Monochrome Index Drawer */}
       {isMenuOpen && (
-        <div className="fixed inset-0 z-40 bg-[#08090A]/98 backdrop-blur-3xl flex flex-col justify-between p-8 sm:p-16 animate-fadeIn">
-          
-          {/* Top Menu Bar */}
-          <div className="flex items-center justify-between border-b border-[#23272F] pb-6">
-            <span className="font-mono text-xs uppercase tracking-widest text-[#E87200]">
-              NAVIGATION
+        <div
+          className="fixed inset-0 z-50 bg-[#000000] flex flex-col justify-between p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation"
+        >
+          <div className="flex items-center justify-between border-b border-white/[0.12] pb-4">
+            <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#8A8F98]">
+              PURECHECK
             </span>
             <button
+              type="button"
               onClick={() => setIsMenuOpen(false)}
-              className="w-10 h-10 rounded-full border border-[#23272F] flex items-center justify-center text-[#8E95A5] hover:text-white hover:border-[#E87200] transition-colors"
+              className="size-9 rounded-full border border-white/[0.2] flex items-center justify-center text-white hover:border-white"
+              aria-label="Close navigation menu"
             >
-              <X className="w-5 h-5" />
+              <X className="size-4" strokeWidth={1.5} />
             </button>
           </div>
 
-          {/* Large Typographic Links */}
-          <div className="max-w-4xl mx-auto w-full py-8 space-y-4 sm:space-y-6">
-            {[
-              { num: '01', title: 'LIVE TELEMETRY', href: '#' },
-              { num: '02', title: 'SERVICES & SENSORS', href: '#services' },
-              { num: '03', title: 'BENCHMARK SOURCES', href: '#benchmarks' },
-              { num: '04', title: 'OSCILLOSCOPE', href: '#oscilloscope' },
-              { num: '05', title: 'HARDWARE SPECS', href: '#hardware' },
-              { num: '06', title: 'DAILY HYDRATION', href: '#hydration' },
-            ].map((item) => (
-              <div key={item.num} className="group border-b border-[#23272F] pb-3">
-                <a
-                  href={item.href}
-                  onClick={() => setIsMenuOpen(false)}
-                  className="flex items-baseline justify-between transition-transform duration-300 group-hover:translate-x-3"
-                >
-                  <div className="flex items-baseline space-x-4">
-                    <span className="font-mono text-sm text-[#E87200] font-bold">[{item.num}]</span>
-                    <span className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-white uppercase group-hover:text-[#FFA033] transition-colors">
-                      {item.title}
-                    </span>
-                  </div>
-                  <span className="font-mono text-xs text-[#8E95A5] uppercase hidden sm:inline">EXPLORE →</span>
-                </a>
-              </div>
+          <div className="space-y-5 py-6">
+            {NAV_ITEMS.map((item, idx) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-baseline space-x-4 font-display text-4xl font-bold uppercase text-white hover:text-[#8A8F98] transition-colors"
+              >
+                <span className="font-mono text-xs text-[#8A8F98]">0{idx + 1}</span>
+                <span>{item.label}</span>
+              </a>
             ))}
           </div>
 
-          {/* Quick Actions in Menu Drawer */}
-          <div className="border-t border-[#23272F] pt-6 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-[#8E95A5] gap-4">
-            <div className="flex items-center space-x-3">
+          <div className="border-t border-white/[0.12] pt-4 flex items-center justify-between text-xs font-mono text-[#8A8F98]">
+            <button
+              type="button"
+              onClick={onToggleSimulating}
+              className="text-white uppercase tracking-wider"
+            >
+              {isSimulating ? 'Demo Active' : 'Enable Demo'}
+            </button>
+            <div className="flex items-center space-x-5">
               <button
-                onClick={onToggleSimulating}
-                className="flex items-center space-x-2 px-3 py-1.5 rounded bg-[#121417] border border-[#23272F] hover:border-[#E87200] text-white uppercase"
-              >
-                <Radio className={`w-3.5 h-3.5 ${isSimulating ? 'text-[#E87200]' : 'text-slate-400'}`} />
-                <span>{isSimulating ? 'DEMO SIMULATION' : 'FIREBASE LIVE'}</span>
-              </button>
-
-              <button
-                onClick={onToggleAudio}
-                className="flex items-center space-x-2 px-3 py-1.5 rounded bg-[#121417] border border-[#23272F] hover:border-[#E87200] text-white uppercase"
-              >
-                {audioEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#E87200]" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
-                <span>{audioEnabled ? 'AUDIO ON' : 'AUDIO OFF'}</span>
-              </button>
-            </div>
-
-            <div className="flex items-center space-x-6">
-              <button
+                type="button"
                 onClick={() => {
                   setIsMenuOpen(false);
                   onOpenFirmware();
                 }}
-                className="text-[#E87200] hover:underline uppercase font-bold"
+                className="hover:text-white uppercase"
               >
-                FIRMWARE SOURCE
+                Firmware
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setIsMenuOpen(false);
                   onOpenSettings();
                 }}
-                className="text-[#E87200] hover:underline uppercase font-bold"
+                className="text-white uppercase"
               >
-                FIREBASE SETTINGS
+                Settings
               </button>
             </div>
           </div>
-
         </div>
       )}
     </>

@@ -1,16 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { CustomCursor } from '@/components/CustomCursor';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ForgeHeader } from '@/components/ForgeHeader';
-import { ForgeHeroCarousel } from '@/components/ForgeHeroCarousel';
-import { ForgeTicker } from '@/components/ForgeTicker';
-import { ForgeServices } from '@/components/ForgeServices';
-import { ForgeFolio } from '@/components/ForgeFolio';
-import { TelemetryGrid } from '@/components/TelemetryGrid';
-import { LiveTrendChart } from '@/components/LiveTrendChart';
-import { HydrationTracker } from '@/components/HydrationTracker';
-import { SimulationBar } from '@/components/SimulationBar';
+import { UnifiedBottleShowcase } from '@/components/UnifiedBottleShowcase';
+import { SystemArchitectureSection } from '@/components/SystemArchitectureSection';
+import { LiveMonitoringSection } from '@/components/LiveMonitoringSection';
+import { EngineeringSection } from '@/components/EngineeringSection';
+import { BrandStatementSection } from '@/components/BrandStatementSection';
 import { ForgeFooter } from '@/components/ForgeFooter';
 import { FirebaseConfigModal } from '@/components/FirebaseConfigModal';
 import { FirmwareModal } from '@/components/FirmwareModal';
@@ -35,45 +34,45 @@ export default function Home() {
   const [simulationProfile, setSimulationProfile] = useState<SimulationProfile>('spring');
   const [isSimulationPaused, setIsSimulationPaused] = useState<boolean>(false);
   const [firebaseActive, setFirebaseActive] = useState<boolean>(true);
-  
-  // Modals
+
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isFirmwareOpen, setIsFirmwareOpen] = useState<boolean>(false);
   const [audioEnabled, setAudioEnabled] = useState<boolean>(false);
 
-  // Audio alerts
-  const playAlertChime = useCallback((category: 'safe' | 'moderate' | 'unsafe') => {
-    if (!audioEnabled || typeof window === 'undefined') return;
-    try {
-      const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      
-      if (category === 'unsafe') {
-        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(330, audioCtx.currentTime + 0.15);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.4);
-      } else {
-        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.3);
-      }
-    } catch {
-      // Audio context might be restricted before interaction
-    }
-  }, [audioEnabled]);
+  const playAlertChime = useCallback(
+    (category: 'safe' | 'moderate' | 'unsafe') => {
+      if (!audioEnabled || typeof window === 'undefined') return;
+      try {
+        const audioCtx = new (window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
 
-  // Handle incoming new data point
+        if (category === 'unsafe') {
+          osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(330, audioCtx.currentTime + 0.15);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.4);
+        } else {
+          osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.3);
+        }
+      } catch {
+        // Audio context might be restricted before interaction
+      }
+    },
+    [audioEnabled]
+  );
+
   const handleNewTelemetry = useCallback((data: RawNodeMCUTelemetry) => {
-    // Handle both Unix epoch timestamps and ESP8266 local boot millis()
     const safeTelemetry: RawNodeMCUTelemetry = {
       ...data,
       lastSeen: data.lastSeen && data.lastSeen > 1600000000000 ? data.lastSeen : Date.now(),
@@ -81,7 +80,11 @@ export default function Home() {
     setTelemetry(safeTelemetry);
     const metrics = calculateWaterPurity(data.tds, data.voltage, data.ec);
     const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const timeStr = now.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
 
     setHistory((prev) => {
       const newPoint: TelemetryPoint = {
@@ -96,7 +99,6 @@ export default function Home() {
     });
   }, []);
 
-  // Telemetry Subscriptions: Firebase Realtime Database & Vercel Direct HTTP Ingestion
   useEffect(() => {
     const configured = isFirebaseConfigured();
     setFirebaseActive(configured);
@@ -115,7 +117,6 @@ export default function Home() {
       );
     }
 
-    // Direct Vercel /api/telemetry poll (supports direct HTTP POST from NodeMCU)
     const pollInterval = setInterval(async () => {
       try {
         const res = await fetch('/api/telemetry', { cache: 'no-store' });
@@ -136,7 +137,6 @@ export default function Home() {
     };
   }, [handleNewTelemetry]);
 
-  // Initial simulation seed
   useEffect(() => {
     if (!isSimulating || isSimulationPaused) return;
 
@@ -148,7 +148,11 @@ export default function Home() {
         const sim = generateSimulatedTelemetry(simulationProfile);
         const metrics = calculateWaterPurity(sim.tds, sim.voltage, sim.ec);
         initialPoints.push({
-          time: pointTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          time: pointTime.toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
           timestamp: now - i * 3000,
           tds: sim.tds,
           ec: sim.ec,
@@ -167,17 +171,39 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [isSimulating, isSimulationPaused, simulationProfile, history.length, handleNewTelemetry]);
 
-  // Heartbeat watchdog ticker (forces re-render every 2s so offline detection triggers automatically within 15s of unplugging battery)
   const [, setTick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setTick((t) => t + 1), 2000);
     return () => clearInterval(timer);
   }, []);
 
+  // Weighted Lenis smooth scroll synchronized with GSAP ScrollTrigger
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const onTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+    };
+  }, []);
+
   const deviceState = evaluateDeviceState(telemetry);
 
-  // If the device is offline (disconnected from battery or no heartbeat for >15s),
-  // zero out stale telemetry so the UI immediately reflects true real-time zero state!
   const effectiveTelemetry: RawNodeMCUTelemetry = deviceState.isOnline
     ? telemetry
     : {
@@ -188,148 +214,94 @@ export default function Home() {
         rssi: 0,
       };
 
-  const purityMetrics = calculateWaterPurity(effectiveTelemetry.tds, effectiveTelemetry.voltage, effectiveTelemetry.ec);
+  const purityMetrics = calculateWaterPurity(
+    effectiveTelemetry.tds,
+    effectiveTelemetry.voltage,
+    effectiveTelemetry.ec
+  );
+
+  const startDemoSimulation = () => {
+    setIsSimulating(true);
+    setIsSimulationPaused(false);
+    const immediate = generateSimulatedTelemetry(simulationProfile);
+    handleNewTelemetry(immediate);
+  };
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#08090A]">
-      
-      {/* Custom Trailing Ring Cursor */}
-      <CustomCursor />
-
-      {/* Header Navigation: Name of Web, Settings, Menu */}
+    <div className="flex-1 flex flex-col min-h-screen bg-[#000000]">
       <ForgeHeader
         deviceState={deviceState}
         deviceName={effectiveTelemetry.deviceName}
         isSimulating={isSimulating}
-        onToggleSimulating={() => setIsSimulating(!isSimulating)}
+        onToggleSimulating={() => setIsSimulating((prev) => !prev)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenFirmware={() => setIsFirmwareOpen(true)}
         audioEnabled={audioEnabled}
-        onToggleAudio={() => setAudioEnabled(!audioEnabled)}
+        onToggleAudio={() => setAudioEnabled((prev) => !prev)}
         firebaseActive={firebaseActive}
       />
 
-      {/* Main Full-Bleed Hero Carousel */}
-      <ForgeHeroCarousel
-        telemetry={effectiveTelemetry}
-        metrics={purityMetrics}
-        deviceState={deviceState}
-      />
+      <main className="flex-1 overflow-x-clip">
+        {/* UNIFIED HERO + PINNED SCROLL-DRIVEN BOTTLE DISSECTION */}
+        <UnifiedBottleShowcase
+          telemetry={effectiveTelemetry}
+          metrics={purityMetrics}
+          deviceState={deviceState}
+          isSimulating={isSimulating}
+          onStartSimulation={startDemoSimulation}
+        />
 
-      {/* Kinetic Infinite Marquee Ticker */}
-      <ForgeTicker />
+        {/* HOW IT WORKS */}
+        <SystemArchitectureSection />
 
-      {/* Simulation Lab Control Banner (Active when in Demo Mode) */}
-      {isSimulating && (
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 w-full">
-          <SimulationBar
-            currentProfile={simulationProfile}
-            onSelectProfile={(profile) => {
-              setSimulationProfile(profile);
-              const immediate = generateSimulatedTelemetry(profile);
-              handleNewTelemetry(immediate);
-              playAlertChime(calculateWaterPurity(immediate.tds).category);
-            }}
-            isPaused={isSimulationPaused}
-            onTogglePause={() => setIsSimulationPaused(!isSimulationPaused)}
-            onGeneratePulse={() => {
-              const ping = generateSimulatedTelemetry(simulationProfile);
-              handleNewTelemetry(ping);
-            }}
-          />
-        </div>
-      )}
+        {/* LIVE MONITORING CONSOLE */}
+        <LiveMonitoringSection
+          telemetry={effectiveTelemetry}
+          metrics={purityMetrics}
+          deviceState={deviceState}
+          history={history}
+          isSimulating={isSimulating}
+          onToggleSimulating={() => setIsSimulating((prev) => !prev)}
+          simulationProfile={simulationProfile}
+          onSelectProfile={(profile) => {
+            setSimulationProfile(profile);
+            const immediate = generateSimulatedTelemetry(profile);
+            handleNewTelemetry(immediate);
+            playAlertChime(calculateWaterPurity(immediate.tds).category);
+          }}
+          isSimulationPaused={isSimulationPaused}
+          onTogglePause={() => setIsSimulationPaused((prev) => !prev)}
+          onGeneratePulse={() => {
+            const ping = generateSimulatedTelemetry(simulationProfile);
+            handleNewTelemetry(ping);
+          }}
+          onManualOverride={(tds, ec) => {
+            handleNewTelemetry({
+              deviceName: 'PureCheck-ManualOverride',
+              tds,
+              voltage: Number((tds * 0.005).toFixed(2)),
+              ec,
+              rssi: -50,
+              ip: '192.168.1.100',
+              lastSeen: Date.now(),
+            });
+          }}
+          firebaseActive={firebaseActive}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+        />
 
-      {/* Services Section */}
-      <ForgeServices />
+        {/* THE ENGINEERING */}
+        <EngineeringSection onOpenFirmware={() => setIsFirmwareOpen(true)} />
 
-      {/* Two-Section Featured Profile: Real-Time Telemetry & Hydrochemical Derivations */}
-      <ForgeFolio
-        telemetry={effectiveTelemetry}
-        deviceState={deviceState}
-        history={history}
-        onManualOverride={(tds, ec) => {
-          handleNewTelemetry({
-            deviceName: 'PureCheck-ManualOverride',
-            tds,
-            voltage: Number((tds * 0.005).toFixed(2)),
-            ec,
-            rssi: -50,
-            ip: '192.168.1.100',
-            lastSeen: Date.now(),
-          });
-        }}
-      />
+        {/* FINAL BRAND STATEMENT */}
+        <BrandStatementSection onOpenSettings={() => setIsSettingsOpen(true)} />
+      </main>
 
-      {/* Live Oscilloscope Section */}
-      <section id="oscilloscope" className="w-full bg-[#08090A] border-b border-[#23272F] py-16 sm:py-24">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-8 border-b border-[#23272F] mb-8 gap-4">
-            <div>
-              <h2 className="font-display text-5xl sm:text-7xl md:text-8xl font-black text-white uppercase tracking-tight leading-none">
-                OSCILLOSCOPE
-              </h2>
-            </div>
-            <div className="font-mono text-xs text-[#8E95A5] uppercase max-w-xs text-left sm:text-right">
-              High-resolution buffer measuring TDS and electro-conductivity in real-time.
-            </div>
-          </div>
-
-          <LiveTrendChart
-            history={history}
-            currentTds={effectiveTelemetry.tds}
-          />
-        </div>
-      </section>
-
-      {/* ESP8266 Hardware Spec Section */}
-      <section id="hardware" className="w-full bg-[#08090A] border-b border-[#23272F] py-16 sm:py-24">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-8 border-b border-[#23272F] mb-8 gap-4">
-            <div>
-              <h2 className="font-display text-5xl sm:text-7xl md:text-8xl font-black text-white uppercase tracking-tight leading-none">
-                HARDWARE SPEC
-              </h2>
-            </div>
-            <div className="font-mono text-xs text-[#8E95A5] uppercase max-w-xs text-left sm:text-right">
-              Real-time register readout from the NodeMCU A0 analog probe and Wi-Fi interface.
-            </div>
-          </div>
-
-          <TelemetryGrid
-            telemetry={effectiveTelemetry}
-            deviceState={deviceState}
-          />
-        </div>
-      </section>
-
-      {/* Daily Hydration Section */}
-      <section id="hydration" className="w-full bg-[#08090A] border-b border-[#23272F] py-16 sm:py-24">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-8 border-b border-[#23272F] mb-8 gap-4">
-            <div>
-              <h2 className="font-display text-5xl sm:text-7xl md:text-8xl font-black text-white uppercase tracking-tight leading-none">
-                DAILY HYDRATION
-              </h2>
-            </div>
-            <div className="font-mono text-xs text-[#8E95A5] uppercase max-w-xs text-left sm:text-right">
-              Automatic volume sync with smart 750ml stainless vacuum vessel and filter life.
-            </div>
-          </div>
-
-          <div className="max-w-2xl mx-auto">
-            <HydrationTracker currentPurity={purityMetrics.purityPercent} />
-          </div>
-        </div>
-      </section>
-
-      {/* Architectural Footer */}
       <ForgeFooter
         onOpenFirmware={() => setIsFirmwareOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
-      {/* Settings Modal */}
       <FirebaseConfigModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -339,12 +311,10 @@ export default function Home() {
         }}
       />
 
-      {/* Firmware Code Modal */}
       <FirmwareModal
         isOpen={isFirmwareOpen}
         onClose={() => setIsFirmwareOpen(false)}
       />
-      
     </div>
   );
 }
